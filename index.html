@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>تشفير — تشفير النصوص والملفات داخل متصفحك</title>
+  <meta name="description" content="أداة مجانية لتشفير وفك تشفير النصوص والملفات باستخدام AES-256-GCM و PBKDF2، تعمل بالكامل داخل متصفحك دون إرسال أي بيانات إلى أي خادم." />
+  <meta name="theme-color" content="#0b1020" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔒</text></svg>" />
+  <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+  <div class="bg-glow" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <a class="brand" href="./">
+      <span class="brand-icon" aria-hidden="true">🔒</span>
+      <span class="brand-text">تشفير<span class="dot">.</span></span>
+    </a>
+    <div class="topbar-actions">
+      <span class="badge" title="لا يوجد أي اتصال بخادم">يعمل دون إنترنت</span>
+      <button id="themeToggle" class="icon-btn" type="button" aria-label="تبديل المظهر" title="تبديل المظهر">🌙</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <h1>تشفير نصوصك وملفاتك<br /><span class="grad">داخل متصفحك فقط</span></h1>
+      <p>
+        تشفير <strong>AES-256-GCM</strong> مع اشتقاق مفتاح <strong>PBKDF2</strong>.
+        لا تُرسل بياناتك إلى أي خادم، ولا يتم تخزين أي شيء — كل شيء يحدث على جهازك.
+      </p>
+    </section>
+
+    <section class="card" aria-labelledby="toolTitle">
+      <h2 id="toolTitle" class="sr-only">أداة التشفير</h2>
+
+      <div class="tabs" role="tablist" aria-label="نوع المحتوى">
+        <button class="tab is-active" type="button" role="tab" aria-selected="true" data-tab="text">نص</button>
+        <button class="tab" type="button" role="tab" aria-selected="false" data-tab="file">ملف</button>
+      </div>
+
+      <div class="mode" role="group" aria-label="الوضع">
+        <button class="mode-btn is-active" type="button" data-mode="encrypt">تشفير</button>
+        <button class="mode-btn" type="button" data-mode="decrypt">فك التشفير</button>
+      </div>
+
+      <div class="field">
+        <label for="password">كلمة المرور السرية</label>
+        <div class="input-row">
+          <input id="password" type="password" autocomplete="new-password" spellcheck="false"
+                 placeholder="اكتب كلمة مرور قوية…" />
+          <button id="togglePass" class="ghost-btn" type="button" aria-label="إظهار كلمة المرور">إظهار</button>
+          <button id="genPass" class="ghost-btn" type="button" title="توليد كلمة مرور عشوائية قوية">توليد</button>
+        </div>
+        <div class="strength" id="strength" hidden>
+          <div class="strength-bar"><i id="strengthFill"></i></div>
+          <span id="strengthLabel" class="strength-label"></span>
+        </div>
+        <p class="hint" id="passHint">لا يمكن استرجاع كلمة المرور. احفظها في مكان آمن.</p>
+      </div>
+
+      <div class="panel" id="panel-text">
+        <label for="inputText" id="textLabel">النص المراد تشفيره</label>
+        <textarea id="inputText" spellcheck="false" placeholder="اكتب أو الصق النص هنا…"></textarea>
+      </div>
+
+      <div class="panel" id="panel-file" hidden>
+        <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="اختر ملفاً أو أفلته هنا">
+          <input id="fileInput" type="file" hidden />
+          <div class="drop-icon" aria-hidden="true">📄</div>
+          <p class="drop-title" id="dropTitle">اسحب الملف هنا أو اضغط للاختيار</p>
+          <p class="drop-sub" id="dropSub">أي نوع ملف، بأي حجم يدعمه متصفحك</p>
+        </div>
+      </div>
+
+      <button id="actionBtn" class="primary-btn" type="button">
+        <span class="btn-icon" aria-hidden="true">🔒</span>
+        <span class="btn-label">تشفير</span>
+      </button>
+
+      <div class="result" id="result" hidden>
+        <div class="result-head">
+          <span id="resultTitle">النتيجة</span>
+          <span id="resultMeta" class="result-meta"></span>
+        </div>
+
+        <textarea id="outputText" readonly spellcheck="false" hidden></textarea>
+
+        <div class="file-result" id="fileResult" hidden>
+          <div class="file-result-icon" aria-hidden="true">📦</div>
+          <div class="file-result-info">
+            <strong id="fileResultName">—</strong>
+            <span id="fileResultSize">—</span>
+          </div>
+        </div>
+
+        <div class="result-actions">
+          <button id="copyBtn" class="ghost-btn" type="button">نسخ</button>
+          <button id="downloadBtn" class="ghost-btn" type="button">تنزيل</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="features">
+      <article class="feature">
+        <div class="feature-icon" aria-hidden="true">🛡️</div>
+        <h3>AES-256-GCM</h3>
+        <p>تشفير مصادق عليه (Authenticated Encryption) يكتشف أي تعديل على البيانات المشفرة.</p>
+      </article>
+      <article class="feature">
+        <div class="feature-icon" aria-hidden="true">🔑</div>
+        <h3>PBKDF2 · 310,000 دورة</h3>
+        <p>اشتقاق مفتاح بطيء مقصود لإعاقة محاولات تخمين كلمة المرور، مع ملح عشوائي لكل عملية.</p>
+      </article>
+      <article class="feature">
+        <div class="feature-icon" aria-hidden="true">🚫</div>
+        <h3>بدون خادم</h3>
+        <p>لا حسابات، لا تحليلات، لا تتبّع. الموقع ملفات ثابتة تعمل حتى بعد قطع الإنترنت.</p>
+      </article>
+    </section>
+
+    <section class="steps">
+      <h2>كيف تستخدمه؟</h2>
+      <ol>
+        <li><strong>اختر النوع</strong> نص أو ملف، ثم اختر «تشفير» أو «فك التشفير».</li>
+        <li><strong>اكتب كلمة مرور قوية</strong> وشاركها مع من تثق به بقناة منفصلة عن الرسالة المشفّرة.</li>
+        <li><strong>شفّر وانسخ الناتج</strong> أو نزّل الملف المشفّر، وفك التشفير يحتاج نفس كلمة المرور بالضبط.</li>
+      </ol>
+      <p class="note">
+        ⚠️ تنبيه: إذا نسيت كلمة المرور فلا توجد طريقة لاستعادة البيانات — لا نحتفظ بأي نسخة منها.
+      </p>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>مبني على Web Crypto API · مفتوح المصدر · <a href="https://github.com" target="_blank" rel="noopener">GitHub</a></p>
+  </footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="assets/app.js"></script>
+</body>
+</html>

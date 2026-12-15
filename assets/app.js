@@ -59,6 +59,8 @@ const state = {
   resultBlob: null,
   resultName: '',
   resultText: '',
+  lastCipher: '',
+  lastPlaintext: '',
 };
 
 /* ---------------- أدوات مساعدة ---------------- */
@@ -166,7 +168,7 @@ function refreshLabels() {
     els.textLabel.textContent = encrypting ? 'النص المراد تشفيره' : 'النص المشفّر المراد فك تشفيره';
     els.inputText.placeholder = encrypting
       ? 'اكتب أو الصق النص هنا…'
-      : `الصق النص المشفّر الذي يبدأ بـ ${TEXT_PREFIX} …`;
+      : `الصق النص المشفّر (${TEXT_PREFIX}…) — يمكن تركه داخل كلام إضافي`;
   }
 
   els.btnLabel.textContent = encrypting ? 'تشفير' : 'فك التشفير';
@@ -194,6 +196,41 @@ function switchMode(mode) {
   state.mode = mode;
   els.modeBtns.forEach((btn) => btn.classList.toggle('is-active', btn.dataset.mode === mode));
   refreshLabels();
+  if (mode === 'decrypt') maybeAutoFillCipher();
+}
+
+/* ---------------- استخراج النص المشفّر ---------------- */
+
+/**
+ * يعيد النص المشفّر (ENC1$...) فقط من أي نص، مع تجاهل ما حوله من كلام.
+ * يعيد null إذا لم يوجد نص مشفّر صالح.
+ */
+function extractCipher(text) {
+  const index = text.indexOf(TEXT_PREFIX);
+  if (index === -1) return null;
+
+  const tail = text.slice(index + TEXT_PREFIX.length).replace(/\s+/g, '');
+  const match = tail.match(/^[A-Za-z0-9+/=]+/);
+  if (!match) return null;
+
+  let body = match[0];
+  if (body.length % 4 !== 0) body = body.slice(0, body.length - (body.length % 4));
+  if (body.length < 40) return null;
+
+  return TEXT_PREFIX + body;
+}
+
+/** يلصق آخر نص مشفّر في الحقل عند طلب فك التشفير، دون دهس نص كتبه المستخدم. */
+function maybeAutoFillCipher() {
+  if (state.tab !== 'text' || !state.lastCipher) return;
+
+  const current = els.inputText.value.trim();
+  if (current && current !== state.lastPlaintext.trim()) return;
+  if (extractCipher(current)) return;
+
+  els.inputText.value = state.lastCipher;
+  els.inputText.classList.add('is-autofilled');
+  toast('نُسخ النص المشفّر تلقائياً — اضغط «فك التشفير»', 'success');
 }
 
 /* ---------------- واجهة: الملفات ---------------- */
@@ -330,25 +367,41 @@ async function runText(password) {
     }
     const payload = await encryptBytes(enc.encode(raw), password);
     const output = TEXT_PREFIX + bytesToBase64(payload);
+    state.lastCipher = output;
+    state.lastPlaintext = raw;
     showTextResult(output, `${raw.length} حرف ← ${output.length} حرف`);
     toast('تم التشفير بنجاح', 'success');
     return;
   }
 
-  const cleaned = raw.replace(/\s+/g, '');
-  if (!cleaned) {
+  if (!raw.trim()) {
     toast('الصق النص المشفّر أولاً', 'error');
     return;
   }
-  if (!cleaned.startsWith(TEXT_PREFIX)) {
-    toast(`النص غير صالح — يجب أن يبدأ بـ ${TEXT_PREFIX}`, 'error');
+
+  const cipher = extractCipher(raw);
+  if (!cipher) {
+    toast(
+      raw.includes(TEXT_PREFIX)
+        ? 'النص المشفّر غير مكتمل أو غير صالح'
+        : `لم أجد نصاً مشفّراً — يجب أن يحتوي على ${TEXT_PREFIX}`,
+      'error'
+    );
     return;
   }
 
-  const payload = base64ToBytes(cleaned.slice(TEXT_PREFIX.length));
+  let payload;
+  try {
+    payload = base64ToBytes(cipher.slice(TEXT_PREFIX.length));
+  } catch {
+    toast('النص المشفّر يحتوي رموزاً غير صالحة', 'error');
+    return;
+  }
+
   const plain = await decryptBytes(payload, password);
   const text = dec.decode(plain);
-  showTextResult(text, `${text.length} حرف`);
+  const hadExtra = raw.replace(/\s+/g, '').length > cipher.length;
+  showTextResult(text, `${text.length} حرف${hadExtra ? ' · تم تجاهل نص إضافي' : ''}`);
   toast('تم فك التشفير بنجاح', 'success');
 }
 
@@ -522,6 +575,7 @@ els.modeBtns.forEach((btn) => {
 });
 
 els.password.addEventListener('input', updateStrength);
+els.inputText.addEventListener('input', () => els.inputText.classList.remove('is-autofilled'));
 
 els.togglePass.addEventListener('click', () => {
   const showing = els.password.type === 'text';

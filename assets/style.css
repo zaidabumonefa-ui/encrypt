@@ -292,6 +292,11 @@ textarea {
 
 #outputText { min-height: 130px; word-break: break-all; }
 
+textarea.is-autofilled {
+  border-color: color-mix(in srgb, var(--accent) 50%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
 .ghost-btn {
   font: inherit;
   font-size: 0.86rem;

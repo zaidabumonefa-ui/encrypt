@@ -3,8 +3,9 @@
 أداة تشفير وفك تشفير **تعمل بالكامل داخل المتصفح**، بلا خادم وبلا حسابات وبلا تتبّع.
 اكتب نصاً أو اختر ملفاً، أدخل كلمة مرور، واحصل على ناتج مشفّر بضغطة واحدة.
 
-> **Live demo:** بعد تفعيل GitHub Pages سيكون الرابط بالشكل
-> `https://<username>.github.io/<repo-name>/`
+> **Live demo:** <https://zaidabumonefa-ui.github.io/encrypt/>
+>
+> **المستودع:** <https://github.com/zaidabumonefa-ui/encrypt>
 
 ---
 
